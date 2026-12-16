@@ -1,0 +1,449 @@
+{
+  "format": "lanelet2",
+  "revision": 1796113834873773,
+  "blocked": false,
+  "confirmation_required": true,
+  "items": [
+    {
+      "status": "extension",
+      "message": "道路组以所属标记和报告保留",
+      "object_id": 1420
+    },
+    {
+      "status": "extension",
+      "message": "道路组以所属标记和报告保留",
+      "object_id": 1421
+    },
+    {
+      "status": "extension",
+      "message": "道路组以所属标记和报告保留",
+      "object_id": 1422
+    },
+    {
+      "status": "extension",
+      "message": "道路组以所属标记和报告保留",
+      "object_id": 1423
+    },
+    {
+      "status": "extension",
+      "message": "路口区域与显式连接记录随报告保留，允许通行写入 Lanelet2 路由几何",
+      "object_id": 1424
+    },
+    {
+      "status": "native",
+      "message": "保留几何及要素类别",
+      "object_id": 1439
+    },
+    {
+      "status": "native",
+      "message": "保留几何及要素类别",
+      "object_id": 1448
+    },
+    {
+      "status": "extension",
+      "message": "禁停范围几何保留，禁停规则随报告附带",
+      "object_id": 1454
+    },
+    {
+      "status": "native",
+      "message": "车道、共享节点与支持的交通规则使用 Lanelet2 原生对象"
+    }
+  ],
+  "mapping": {
+    "lanelets": {
+      "1397": [
+        1397,
+        1496,
+        1502
+      ],
+      "1398": [
+        1398,
+        1509,
+        1513
+      ],
+      "1405": [
+        1405
+      ],
+      "1412": [
+        1412
+      ],
+      "1419": [
+        1419
+      ]
+    },
+    "signal_rules": {
+      "1438": 1519,
+      "1447": 1523
+    },
+    "speed_kmh": {
+      "1397": 60.0,
+      "1496": 40.0,
+      "1502": 60.0,
+      "1398": 60.0,
+      "1509": 60.0,
+      "1513": 60.0
+    },
+    "reachable": [
+      [
+        1502,
+        1405
+      ],
+      [
+        1405,
+        1412
+      ]
+    ],
+    "blocked_routes": [
+      [
+        1405,
+        1419
+      ]
+    ]
+  },
+  "project_frame": {
+    "lat": 23.0,
+    "lon": 114.0,
+    "alt": 0.0,
+    "projector": "utm",
+    "confirmed": true
+  },
+  "features": [
+    {
+      "id": 1420,
+      "name": "Incoming",
+      "attrs": {},
+      "kind": "road_group",
+      "lanelet_ids": [
+        1397,
+        1398
+      ],
+      "boundary_ids": [
+        1390,
+        1393
+      ],
+      "reference_boundary_id": 1390,
+      "driving_side": "right"
+    },
+    {
+      "id": 1421,
+      "name": "",
+      "attrs": {},
+      "kind": "road_group",
+      "lanelet_ids": [
+        1405
+      ],
+      "boundary_ids": [],
+      "reference_boundary_id": 1401,
+      "driving_side": "right"
+    },
+    {
+      "id": 1422,
+      "name": "",
+      "attrs": {},
+      "kind": "road_group",
+      "lanelet_ids": [
+        1412
+      ],
+      "boundary_ids": [],
+      "reference_boundary_id": 1408,
+      "driving_side": "right"
+    },
+    {
+      "id": 1423,
+      "name": "",
+      "attrs": {},
+      "kind": "road_group",
+      "lanelet_ids": [
+        1419
+      ],
+      "boundary_ids": [],
+      "reference_boundary_id": 1415,
+      "driving_side": "right"
+    },
+    {
+      "id": 1424,
+      "name": "",
+      "attrs": {},
+      "kind": "junction",
+      "ring": [
+        [
+          20.0,
+          0.0,
+          2.0
+        ],
+        [
+          20.0,
+          1.5,
+          2.0
+        ],
+        [
+          21.5,
+          1.5,
+          2.0
+        ],
+        [
+          21.5,
+          0.0,
+          2.0
+        ],
+        [
+          20.0,
+          0.0,
+          2.0
+        ]
+      ],
+      "lanelet_ids": [],
+      "road_group_id": null,
+      "connections": [
+        {
+          "incoming_id": 1397,
+          "connecting_id": 1405,
+          "outgoing_id": 1412,
+          "allowed": true
+        },
+        {
+          "incoming_id": 1397,
+          "connecting_id": 1405,
+          "outgoing_id": 1419,
+          "allowed": false
+        }
+      ]
+    },
+    {
+      "id": 1430,
+      "name": "",
+      "attrs": {},
+      "kind": "speed_limit",
+      "scope": "road_group",
+      "target_id": 1420,
+      "value": 60.0,
+      "unit": "km/h",
+      "direction": "both",
+      "start": 0.0,
+      "end": null
+    },
+    {
+      "id": 1431,
+      "name": "",
+      "attrs": {},
+      "kind": "speed_limit",
+      "scope": "lanelet",
+      "target_id": 1397,
+      "value": 40.0,
+      "unit": "km/h",
+      "direction": "both",
+      "start": 5.0,
+      "end": 12.0
+    },
+    {
+      "id": 1438,
+      "name": "",
+      "attrs": {},
+      "kind": "signal_control",
+      "signal_id": 1437,
+      "lanelet_ids": [
+        1397
+      ],
+      "stop_line_id": 1435,
+      "crosswalk_id": null
+    },
+    {
+      "id": 1439,
+      "name": "",
+      "attrs": {},
+      "kind": "crosswalk",
+      "ring": [
+        [
+          18.0,
+          0.0,
+          2.0
+        ],
+        [
+          18.0,
+          1.5,
+          2.0
+        ],
+        [
+          19.5,
+          1.5,
+          2.0
+        ],
+        [
+          19.5,
+          0.0,
+          2.0
+        ],
+        [
+          18.0,
+          0.0,
+          2.0
+        ]
+      ],
+      "lanelet_ids": [],
+      "road_group_id": 1420,
+      "connections": []
+    },
+    {
+      "id": 1447,
+      "name": "",
+      "attrs": {},
+      "kind": "signal_control",
+      "signal_id": 1446,
+      "lanelet_ids": [],
+      "stop_line_id": null,
+      "crosswalk_id": 1439
+    },
+    {
+      "id": 1448,
+      "name": "",
+      "attrs": {},
+      "kind": "parking",
+      "ring": [
+        [
+          4.0,
+          5.0,
+          2.0
+        ],
+        [
+          4.0,
+          6.5,
+          2.0
+        ],
+        [
+          5.5,
+          6.5,
+          2.0
+        ],
+        [
+          5.5,
+          5.0,
+          2.0
+        ],
+        [
+          4.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "lanelet_ids": [],
+      "road_group_id": 1420,
+      "connections": []
+    },
+    {
+      "id": 1454,
+      "name": "",
+      "attrs": {},
+      "kind": "no_parking",
+      "ring": [
+        [
+          8.0,
+          5.0,
+          2.0
+        ],
+        [
+          8.0,
+          6.5,
+          2.0
+        ],
+        [
+          9.5,
+          6.5,
+          2.0
+        ],
+        [
+          9.5,
+          5.0,
+          2.0
+        ],
+        [
+          8.0,
+          5.0,
+          2.0
+        ]
+      ],
+      "lanelet_ids": [],
+      "road_group_id": 1420,
+      "connections": []
+    }
+  ],
+  "directional_markings": [
+    {
+      "id": 1465,
+      "direction": "straight_right",
+      "heading_deg": 90.0,
+      "corners": [
+        [
+          2.5,
+          -0.25,
+          2.0
+        ],
+        [
+          5.5,
+          -0.2499999999999999,
+          2.0
+        ],
+        [
+          5.5,
+          -1.75,
+          2.0
+        ],
+        [
+          2.5,
+          -1.75,
+          2.0
+        ]
+      ]
+    }
+  ],
+  "traffic_lights": [
+    {
+      "id": 1437,
+      "position": [
+        18.0,
+        3.5,
+        3.0
+      ],
+      "orientation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lanelet_id": 1397,
+      "attrs": {
+        "signal_type": "1000001"
+      },
+      "point_id": 1436
+    },
+    {
+      "id": 1446,
+      "position": [
+        18.0,
+        4.0,
+        3.0
+      ],
+      "orientation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "lanelet_id": null,
+      "attrs": {},
+      "point_id": 1445
+    }
+  ],
+  "stop_lines": [
+    {
+      "id": 1435,
+      "linestring_id": 1434,
+      "lanelet_id": 1397,
+      "coords": [
+        18.0,
+        0.0,
+        2.0,
+        18.0,
+        3.5,
+        2.0
+      ]
+    }
+  ]
+}
