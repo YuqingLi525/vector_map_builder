@@ -29,6 +29,12 @@
         <el-icon aria-hidden="true"><MagicStick /></el-icon>
         <span>Smooth</span>
       </button>
+      <button type="button" class="tool-button"
+        :title="connectivityActive ? 'Clear connectivity check' : 'Check road connectivity (Green = connected, Red = disconnected)'"
+        :aria-pressed="connectivityActive" :disabled="connectivityDisabled" @click="emit('connectivity')">
+        <el-icon aria-hidden="true"><Share /></el-icon>
+        <span>Connectivity</span>
+      </button>
       <WorkspaceToolMenu :open="openTool === 'centerlines'" @update:open="setOpen('centerlines', $event)"
         label="Centerlines">
         <template #icon><Guide /></template>
@@ -90,18 +96,19 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Filter, Grid, Guide, Histogram, MagicStick, Magnet, MapLocation, Odometer, RefreshLeft, RefreshRight } from '@element-plus/icons-vue'
+import { Filter, Grid, Guide, Histogram, MagicStick, Magnet, MapLocation, Odometer, RefreshLeft, RefreshRight, Share } from '@element-plus/icons-vue'
 import type { ReferenceLayer } from '../utils/referenceLayerScene'
 import WorkspaceToolMenu from './WorkspaceToolMenu.vue'
 
 const props = defineProps<{
   snapEnabled: boolean; undoDisabled: boolean; redoDisabled?: boolean; smoothDisabled: boolean
+  connectivityActive?: boolean; connectivityDisabled?: boolean
   layers: ReferenceLayer[]; visibility: Record<string, boolean>; gridZoom: number | null
   meshIds: boolean; annotationOnTop: boolean
   measureActive: boolean; measureDisabled: boolean; centerlinesDisabled: boolean
 }>()
 const emit = defineEmits<{
-  snap: [enabled: boolean]; undo: []; redo: []; smooth: []
+  snap: [enabled: boolean]; undo: []; redo: []; smooth: []; connectivity: []
   layer: [id: string, visible: boolean]; gridZoom: [level: number]; meshIds: [visible: boolean]; annotationOnTop: []
   measure: []; generateCenterlines: []
 }>()

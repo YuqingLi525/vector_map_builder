@@ -305,6 +305,7 @@ export class DrawingManager {
 
   /** Lanelet 可视化:id -> 记录(键为后端 Lanelet id) */
   private laneletMeshes: Map<number, LaneletMesh> = new Map()
+  private showLaneDirections = true
 
   /** 红绿灯可视化:id -> 记录(键为后端 TrafficLight id) */
   private trafficLightMeshes: Map<number, TrafficLightMesh> = new Map()
@@ -835,7 +836,7 @@ export class DrawingManager {
     }
     for (const item of this.laneletMeshes.values()) {
       item.mesh.visible = !this.hiddenLayers.has('lanelets')
-      for (const arrow of item.arrows) arrow.visible = item.mesh.visible
+      for (const arrow of item.arrows) arrow.visible = this.showLaneDirections && item.mesh.visible
     }
     for (const entry of this.markingMeshes.values()) entry.group.visible = !this.hiddenLayers.has('directional_markings')
     for (const item of this.trafficLightMeshes.values()) {
@@ -1552,6 +1553,7 @@ export class DrawingManager {
         arrowSize * 0.3,
       )
       arrow.renderOrder = 999
+      arrow.visible = this.showLaneDirections && !this.hiddenLayers.has('lanelets')
       arrow.line?.material && (arrow.line.material.depthTest = false)
       arrow.cone?.material && (arrow.cone.material.depthTest = false)
       this.annotationObjects.add(arrow)
@@ -1577,6 +1579,7 @@ export class DrawingManager {
         fallbackSize * 0.3,
       )
       arrow.renderOrder = 999
+      arrow.visible = this.showLaneDirections && !this.hiddenLayers.has('lanelets')
       arrow.line?.material && (arrow.line.material.depthTest = false)
       arrow.cone?.material && (arrow.cone.material.depthTest = false)
       this.annotationObjects.add(arrow)
@@ -1636,6 +1639,58 @@ export class DrawingManager {
       this.safeDispose(arrow?.line?.material, 'arrow.line.material')
       this.safeDispose(arrow?.cone?.geometry, 'arrow.cone.geometry')
       this.safeDispose(arrow?.cone?.material, 'arrow.cone.material')
+    }
+  }
+
+  /** Toggle visibility of lanelet direction arrows */
+  setLaneDirectionsVisible(visible: boolean): void {
+    this.showLaneDirections = visible
+    for (const item of this.laneletMeshes.values()) {
+      for (const arrow of item.arrows) {
+        arrow.visible = visible && item.mesh.visible
+      }
+    }
+  }
+
+  /**
+   * Apply or clear road connectivity color overlay:
+   * - Connected: green (0x22c55e)
+   * - Disconnected: red (0xef4444)
+   * - null: restore original lanelet and linestring colors
+   */
+  setConnectivityOverlay(
+    laneletStatus: Map<number, boolean> | null,
+    lineStatus?: Map<number, boolean> | null,
+  ): void {
+    const connectedColor = 0x22c55e
+    const disconnectedColor = 0xef4444
+
+    for (const [id, entry] of this.laneletMeshes) {
+      const targetColor = laneletStatus
+        ? (laneletStatus.get(id) ? connectedColor : disconnectedColor)
+        : entry.baseColor
+      entry.material.color.setHex(targetColor)
+      entry.material.opacity = laneletStatus ? 0.45 : entry.baseOpacity
+      entry.material.needsUpdate = true
+      for (const arrow of entry.arrows) {
+        arrow.line?.material?.color?.setHex(targetColor)
+        arrow.cone?.material?.color?.setHex(targetColor)
+      }
+      const centerline = this.centerlineMeshes.get(id)
+      if (centerline?.material?.color) {
+        centerline.material.color.setHex(laneletStatus ? targetColor : 0x67efff)
+      }
+    }
+
+    for (const [internalId, line] of this.finishedLines) {
+      const backendId = this.lineIdMap?.get(internalId) ?? internalId
+      const defaultColor = TYPE_COLORS[line.type] ?? 0xffffff
+      let color = defaultColor
+      if (lineStatus && lineStatus.has(backendId)) {
+        color = lineStatus.get(backendId) ? connectedColor : disconnectedColor
+      }
+      line.material.color.setHex(color)
+      line.material.needsUpdate = true
     }
   }
 

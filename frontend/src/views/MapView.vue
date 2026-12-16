@@ -6,11 +6,12 @@
       <WorkspaceTools
         :snap-enabled="snapEnabled" :undo-disabled="undoDisabled" :redo-disabled="!canRedo || mapEditBusy || vertexEditing"
         :smooth-disabled="!canSmooth || mapEditBusy || vertexEditing"
+        :connectivity-active="connectivityActive" :connectivity-disabled="!drawingManagerRef || !laneCount || connectivityChecking"
         :measure-active="sketchMode === 'measure'" :measure-disabled="!drawingManagerRef || mapEditBusy"
         :layers="referenceLayers" :visibility="layerVisibility" :grid-zoom="gridZoom" :mesh-ids="showMeshIds"
         :annotation-on-top="annotationOnTop" @layer="toggleLayer"
         :centerlines-disabled="mapEditBusy || !laneCount || vertexEditing || !!lineStringPanel?.isDrawingMode || !!sketchMode" @generate-centerlines="runCenterlineGeneration()"
-        @snap="snapEnabled = $event" @undo="handleUndo" @redo="handleRedo" @smooth="showSmoothing" @measure="toggleMeasurement"
+        @snap="snapEnabled = $event" @undo="handleUndo" @redo="handleRedo" @smooth="showSmoothing" @connectivity="toggleConnectivity" @measure="toggleMeasurement"
         @grid-zoom="gridZoom = $event" @mesh-ids="showMeshIds = $event" @annotation-on-top="toggleAnnotationOnTop">
         <template #attributes>
           <PointCloudInspector v-if="activePointcloud" :key="activePointcloud.url" mode="attributes"
@@ -86,7 +87,16 @@
             :title="vectorsVisible ? 'Hide Vectors' : 'Show Vectors'" @click="toggleVectors">
             <el-icon aria-hidden="true"><Connection /></el-icon>
           </button>
+          <button type="button" class="viewport-btn" aria-label="Toggle Road Directions" :aria-pressed="showDirections"
+            :title="showDirections ? 'Hide Road Directions' : 'Show Road Directions'" :disabled="!vectorsVisible" @click="toggleDirections">
+            <el-icon aria-hidden="true"><Right /></el-icon>
+          </button>
         </div>
+      </div>
+      <div v-if="connectivityActive && connectivitySummary" class="connectivity-legend" role="status" aria-label="Road Connectivity Status">
+        <span class="conn-item conn-ok"><i class="conn-dot" />Connected ({{ connectivitySummary.connected }})</span>
+        <span class="conn-item conn-bad"><i class="conn-dot" />Disconnected ({{ connectivitySummary.disconnected }})</span>
+        <button type="button" class="conn-close" aria-label="Clear connectivity overlay" @click="clearConnectivity">Clear</button>
       </div>
       <aside v-if="sketchMode === 'measure'" class="measurement-overlay" aria-label="Horizontal Distance Measurement">
         <strong>Horizontal Distance</strong>
@@ -443,7 +453,7 @@
 import { onMounted, onBeforeUnmount, ref, shallowRef, reactive, computed, provide, watch, nextTick, type Ref, markRaw } from 'vue'
 import { version } from '../../package.json'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Aim, ArrowDown, Connection, FullScreen, MagicStick, MostlyCloudy } from '@element-plus/icons-vue'
+import { Aim, ArrowDown, Connection, FullScreen, MagicStick, MostlyCloudy, Right } from '@element-plus/icons-vue'
 import LinePropertiesPanel from '../components/LinePropertiesPanel.vue'
 import FileManager from '../components/FileManager.vue'
 import LineStringPanel from '../components/LineStringPanel.vue'
@@ -1380,6 +1390,86 @@ function toggleVectors() {
   vectorsVisible.value = !vectorsVisible.value
   drawingManagerRef.value?.setVectorVisibility(vectorsVisible.value)
 }
+
+const showDirections = ref(true)
+function toggleDirections() {
+  showDirections.value = !showDirections.value
+  drawingManagerRef.value?.setLaneDirectionsVisible(showDirections.value)
+}
+
+const connectivityActive = ref(false)
+const connectivityChecking = ref(false)
+const connectivitySummary = ref<{ connected: number; disconnected: number } | null>(null)
+
+function parseIdAttr(raw?: string): number[] {
+  if (!raw) return []
+  return raw.split(',').map(part => Number(part.trim())).filter(num => Number.isInteger(num) && num > 0)
+}
+
+async function refreshConnectivityOverlay(): Promise<void> {
+  if (!drawingManagerRef.value) return
+  connectivityChecking.value = true
+  try {
+    const lanelets = await listLaneletsWithGeometry()
+    const validIds = new Set(lanelets.map(item => item.id))
+    const neighbors = new Map<number, Set<number>>()
+    const hasDangling = new Set<number>()
+    for (const ll of lanelets) neighbors.set(ll.id, new Set())
+
+    for (const ll of lanelets) {
+      const refs = [...parseIdAttr(ll.attrs?.predecessor), ...parseIdAttr(ll.attrs?.successor)]
+      for (const refId of refs) {
+        if (!validIds.has(refId)) {
+          hasDangling.add(ll.id)
+        } else if (refId !== ll.id) {
+          neighbors.get(ll.id)!.add(refId)
+          neighbors.get(refId)!.add(ll.id)
+        }
+      }
+    }
+
+    const laneletStatus = new Map<number, boolean>()
+    const lineStatus = new Map<number, boolean>()
+    let connected = 0
+    let disconnected = 0
+
+    for (const ll of lanelets) {
+      const isConnected = !hasDangling.has(ll.id) && (neighbors.get(ll.id)?.size ?? 0) > 0
+      laneletStatus.set(ll.id, isConnected)
+      if (isConnected) connected++
+      else disconnected++
+
+      for (const boundId of [ll.left_id, ll.right_id]) {
+        if (typeof boundId === 'number') {
+          const prev = lineStatus.get(boundId)
+          lineStatus.set(boundId, prev === undefined ? isConnected : (prev && isConnected))
+        }
+      }
+    }
+
+    drawingManagerRef.value.setConnectivityOverlay(laneletStatus, lineStatus)
+    connectivitySummary.value = { connected, disconnected }
+    connectivityActive.value = true
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : 'Failed to check road connectivity')
+  } finally {
+    connectivityChecking.value = false
+  }
+}
+
+function clearConnectivity(): void {
+  connectivityActive.value = false
+  connectivitySummary.value = null
+  drawingManagerRef.value?.setConnectivityOverlay(null)
+}
+
+async function toggleConnectivity(): Promise<void> {
+  if (connectivityActive.value) {
+    clearConnectivity()
+    return
+  }
+  await refreshConnectivityOverlay()
+}
  
 function updateReferences() {
   referenceScene?.update()
@@ -2219,13 +2309,15 @@ async function onLineUpdated(internalId: number, type: string, subtype: string) 
 function onLaneletCreated(id: number) {
   laneCount.value++
   drawingManagerRef.value?.refreshLayerVisibility()
-  console.log('[Lanelet Editor] Lanelet 已创建:', id)
+  if (connectivityActive.value) void refreshConnectivityOverlay()
+  console.log('[Lanelet Editor] Lanelet created:', id)
 }
 
 /** Lanelet 删除 */
 function onLaneletDeleted(id: number) {
   laneCount.value = Math.max(0, laneCount.value - 1)
   clearIfSelected({ kind: 'lanelet', id })
+  if (connectivityActive.value) void refreshConnectivityOverlay()
 }
 
 /** Lanelet 选中变化(用于状态栏显示) */
@@ -2238,6 +2330,7 @@ function onLaneletUpdated(previousId: number, id: number) {
   if (selectedAnnotation.value?.kind === 'lanelet' && selectedAnnotation.value.id === previousId) {
     void selectAnnotation({ kind: 'lanelet', id })
   }
+  if (connectivityActive.value) void refreshConnectivityOverlay()
 }
 
 // ---------------- TrafficLightPanel 事件处理 ----------------
@@ -2674,6 +2767,33 @@ onBeforeUnmount(() => {
 .viewport-btn:hover:enabled { background: var(--workspace-hover, #f0f4fa); border-color: var(--workspace-border); color: var(--workspace-accent); }
 .viewport-btn[aria-pressed='true'] { background: var(--workspace-active); color: var(--workspace-accent); border-color: var(--workspace-accent); }
 .viewport-btn:disabled { color: var(--el-text-color-disabled); cursor: default; }
+.connectivity-legend {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--workspace-border);
+  border-radius: 7px;
+  box-shadow: var(--workspace-shadow, 0 2px 8px rgba(15, 30, 50, 0.08));
+  font-size: 12px;
+}
+.conn-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 550; }
+.conn-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.conn-ok { color: #166534; }
+.conn-ok .conn-dot { background: #22c55e; }
+.conn-bad { color: #991b1b; }
+.conn-bad .conn-dot { background: #ef4444; }
+.conn-close {
+  border: 0; background: transparent; color: var(--workspace-accent);
+  font: inherit; font-size: 12px; cursor: pointer; padding: 0 2px;
+}
+.conn-close:hover { text-decoration: underline; }
 .object-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .object-actions :deep(.el-button + .el-button) { margin-left: 0; }
 .measurement-overlay {
