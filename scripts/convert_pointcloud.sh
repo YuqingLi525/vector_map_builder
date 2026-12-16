@@ -16,7 +16,7 @@ case "$output_name" in
         ;;
 esac
 
-project_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+project_dir=$(cd -- "$(dirname -- "$0")/.." && pwd)
 output_dir=${LANELET_POINTCLOUD_DIR:-"$project_dir/data/pointclouds"}
 output_dir=$(realpath -m -- "$output_dir")
 cd "$project_dir"

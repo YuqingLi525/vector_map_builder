@@ -200,14 +200,16 @@ ensure_potreeconverter() {
         return 0
     fi
 
-    if [ ! -f ./build_potreeconverter.sh ]; then
-        err "未找到 build_potreeconverter.sh,无法编译 PotreeConverter"
+    local script_dir
+    script_dir="$(cd "$(dirname "$0")" && pwd)"
+    if [ ! -f "$script_dir/build_potreeconverter.sh" ]; then
+        err "未找到 $script_dir/build_potreeconverter.sh,无法编译 PotreeConverter"
         err "后端点云转换功能将不可用,请手动编译后再运行本脚本"
         exit 1
     fi
 
     warn "PotreeConverter 未安装,开始编译(需要联网安装 tbb-devel / cmake 等)..."
-    bash ./build_potreeconverter.sh
+    bash "$script_dir/build_potreeconverter.sh"
 
     if [ ! -x /opt/potreeconverter/PotreeConverter ]; then
         err "PotreeConverter 编译失败,请检查上方输出"
